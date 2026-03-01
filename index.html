@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060608">
+<title>DAVID AI</title>
+<style>
+/* ══════════════════════════════════════════
+   ROOT VARS
+══════════════════════════════════════════ */
+:root{
+  --black :#060608;
+  --black2:#0d0d10;
+  --black3:#141417;
+  --black4:#1a1a1e;
+  --gold  :#c8a84b;
+  --gold2 :#e6c96a;
+  --gold3 :#7a5f1f;
+  --white :#f0ede6;
+  --w2    :#a8a49c;
+  --w3    :#5c5850;
+  --w4    :#2e2c28;
+  --red   :#d83030;
+  --red2  :#ff5555;
+  --green :#2ecf6e;
+  --bdr   :rgba(200,168,75,.14);
+  --bdr2  :rgba(200,168,75,.40);
+  --ff    :'Courier New',Courier,monospace;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+/* ══════════════════════════════════════════
+   RESET
+══════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{height:100%;height:-webkit-fill-available;}
+body{
+  font-family:var(--ff);
+  color:var(--white);
+  background:var(--black);
+  height:100%;
+  height:-webkit-fill-available;
+  overflow:hidden;
+  position:fixed;
+  width:100%;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+/* ══════════════════════════════════════════
+   BACKGROUND EFFECTS
+══════════════════════════════════════════ */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(200,168,75,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(200,168,75,.025) 1px,transparent 1px);
+  background-size:28px 28px;
+  animation:gridDrift 25s linear infinite;
+}
+@keyframes gridDrift{to{background-position:28px 28px;}}
+
+/* scanlines */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9800;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);
+}
+
+/* ══════════════════════════════════════════
+   CAMERA FLASH
+══════════════════════════════════════════ */
+#flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:99990;pointer-events:none;transition:opacity .04s;}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+#toast{
+  position:fixed;bottom:calc(70px + var(--safe-b));left:16px;right:16px;
+  background:var(--black3);border:1px solid var(--bdr);border-left:3px solid var(--gold);
+  padding:10px 14px;font-size:11px;color:var(--white);z-index:9990;
+  opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;
+  line-height:1.5;
+}
+#toast.show{opacity:1;transform:none;}
+
+/* ══════════════════════════════════════════
+   HIDDEN CAMERA
+══════════════════════════════════════════ */
+#hv,#hc{position:absolute;top:-9999px;left:-9999px;width:1px;height:1px;}
+
+/* ══════════════════════════════════════════
+   BOOT SCREEN
+══════════════════════════════════════════ */
+#boot{
+  position:fixed;inset:0;z-index:8000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--black);padding:24px;
+}
+.boot-ring{
+  width:88px;height:88px;border-radius:50%;
+  border:1px solid var(--bdr);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;margin-bottom:32px;
+  animation:bFade .5s ease both;
+}
+.boot-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed rgba(200,168,75,.18);animation:spin 8s linear infinite;}
+.boot-ring::after{content:'';position:absolute;inset:-16px;border-radius:50%;border:1px solid rgba(200,168,75,.08);animation:spin 14s linear infinite reverse;}
+.boot-ring-txt{font-size:18px;font-weight:700;letter-spacing:3px;color:var(--gold);}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes bFade{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+.boot-name{font-size:52px;font-weight:700;letter-spacing:14px;color:var(--white);line-height:1;animation:bFade .7s .1s ease both;}
+.boot-sub{font-size:9px;letter-spacing:4px;color:var(--gold);margin-top:8px;text-align:center;animation:bFade .6s .2s ease both;}
+.boot-bar-wrap{width:220px;height:1px;background:var(--bdr);margin-top:36px;overflow:hidden;}
+.boot-bar{height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold));width:0;animation:bLoad 2.4s .15s ease forwards;}
+@keyframes bLoad{to{width:100%;}}
+.boot-status{font-size:8px;letter-spacing:2px;color:var(--w3);margin-top:16px;text-align:center;min-height:12px;animation:bFade .5s .3s ease both;}
+.boot-dots{display:flex;gap:7px;margin-top:14px;}
+.boot-dot{width:5px;height:5px;border-radius:50%;background:var(--black4);animation:dotPulse 1.4s ease infinite;}
+.boot-dot:nth-child(2){animation-delay:.2s;}
+.boot-dot:nth-child(3){animation-delay:.4s;}
+@keyframes dotPulse{0%,100%{background:var(--black4);}50%{background:var(--gold);}}
+
+/* ══════════════════════════════════════════
+   MODE SELECT
+══════════════════════════════════════════ */
+#mode-screen{
+  position:fixed;inset:0;z-index:7000;display:none;
+  flex-direction:column;align-items:center;justify-content:center;
+  background:var(--black);padding:24px;gap:10px;
+  padding-top:calc(24px + var(--safe-t));
+  padding-bottom:calc(24px + var(--safe-b));
+}
+.ms-eye{font-size:8px;letter-spacing:5px;color:var(--w3);}
+.ms-name{font-size:54px;font-weight:700;letter-spacing:12px;color:var(--white);line-height:1;}
+.ms-name b{color:var(--gold);}
+.ms-tag{font-size:8px;letter-spacing:3px;color:var(--w3);text-align:center;margin-bottom:28px;}
+.ms-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;}
+.ms-card{
+  border:1px solid var(--bdr);background:var(--black2);
+  padding:24px 20px;cursor:pointer;position:relative;overflow:hidden;
+  transition:border-color .2s,transform .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.ms-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  transform:scaleX(0);transition:transform .3s;
+}
+.ms-card:active{transform:scale(.98);border-color:var(--bdr2);}
+.ms-card:active::after{transform:scaleX(1);}
+.ms-card-row{display:flex;align-items:center;gap:14px;}
+.ms-card-icon{font-size:26px;flex-shrink:0;}
+.ms-card-title{font-size:15px;font-weight:700;letter-spacing:3px;color:var(--white);margin-bottom:4px;}
+.ms-card-desc{font-size:9px;color:var(--w3);line-height:1.6;}
+.ms-card-badge{display:inline-block;font-size:7px;letter-spacing:2px;padding:2px 7px;border:1px solid var(--bdr);color:var(--gold);margin-top:10px;}
+.ms-card.creator .ms-card-title{color:var(--gold);}
+
+/* ══════════════════════════════════════════
+   AUTH MODAL
+══════════════════════════════════════════ */
+#auth{
+  position:fixed;inset:0;z-index:7500;display:none;
+  align-items:center;justify-content:center;
+  background:rgba(6,6,8,.97);padding:20px;
+}
+.a-box{background:var(--black2);border:1px solid var(--bdr);width:100%;max-width:340px;position:relative;overflow:hidden;}
+.a-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.a-head{padding:28px 24px 0;text-align:center;}
+.a-icon{font-size:26px;margin-bottom:8px;}
+.a-title{font-size:20px;font-weight:700;letter-spacing:5px;color:var(--white);}
+.a-sub{font-size:8px;letter-spacing:2px;color:var(--w3);margin-top:3px;}
+.a-body{padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px;}
+.a-pips{display:flex;gap:6px;justify-content:center;}
+.a-pip{width:24px;height:2px;background:var(--black4);transition:background .3s;}
+.a-pip.used{background:var(--red);}
+.a-input{
+  width:100%;background:var(--black3);border:1px solid var(--bdr);
+  color:var(--white);font-family:var(--ff);font-size:18px;
+  padding:14px;outline:none;text-align:center;letter-spacing:6px;
+  transition:border-color .3s;border-radius:0;
+  -webkit-appearance:none;
+}
+.a-input:focus{border-color:var(--gold);}
+.a-btn{
+  width:100%;background:transparent;border:1px solid var(--gold);
+  color:var(--gold);font-family:var(--ff);font-size:11px;font-weight:700;
+  letter-spacing:3px;padding:14px;cursor:pointer;transition:all .25s;
+  -webkit-appearance:none;border-radius:0;
+}
+.a-btn:active{background:var(--gold);color:var(--black);}
+.a-err{min-height:14px;font-size:9px;letter-spacing:2px;color:var(--red2);text-align:center;}
+.a-err.shake{animation:shake .3s ease;}
+@keyframes shake{0%,100%{transform:none;}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+.a-back{text-align:center;font-size:9px;letter-spacing:2px;color:var(--w3);cursor:pointer;padding:12px;border-top:1px solid rgba(200,168,75,.07);}
+
+/* ══════════════════════════════════════════
+   RIPPLE OVERLAY
+══════════════════════════════════════════ */
+#ripple{position:fixed;inset:0;z-index:6900;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+#rc{width:8px;height:8px;border-radius:50%;background:var(--gold);transform:scale(0);position:absolute;}
+
+/* ══════════════════════════════════════════
+   MAIN APP — FULL HEIGHT MOBILE LAYOUT
+══════════════════════════════════════════ */
+#app{
+  position:fixed;inset:0;z-index:2;display:none;
+  flex-direction:column;
+  padding-top:var(--safe-t);
+  padding-bottom:var(--safe-b);
+}
+
+/* ── TOP STATUS BAR ── */
+#topbar{
+  height:52px;flex-shrink:0;
+  background:rgba(6,6,8,.97);
+  border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.tb-left{display:flex;align-items:center;gap:10px;}
+.tb-logo{font-size:22px;font-weight:700;letter-spacing:7px;color:var(--white);}
+.tb-logo b{color:var(--gold);}
+#mode-tag{
+  font-size:7px;letter-spacing:2px;padding:3px 8px;
+  border:1px solid var(--bdr);color:var(--w3);cursor:pointer;transition:all .2s;
+}
+#mode-tag.creator{border-color:var(--gold);color:var(--gold);}
+.tb-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pd 2s infinite;}
+@keyframes pd{0%,100%{opacity:1;}50%{opacity:.35;}}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.tb-time{font-size:16px;letter-spacing:1px;color:var(--white);font-variant-numeric:tabular-nums;}
+.tb-bat{font-size:11px;color:var(--w2);}
+
+/* ── PAGE CONTAINER (swipeable) ── */
+#pages{
+  flex:1;overflow:hidden;position:relative;min-height:0;
+  display:flex;
+}
+
+/* Each page fills the container */
+.page{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s;
+  will-change:transform;
+  overflow:hidden;
+}
+/* CHAT page */
+#page-chat{transform:translateX(0);opacity:1;}
+/* STATUS page (left swipe) */
+#page-status{transform:translateX(100%);opacity:0;}
+/* NOTIF page (right swipe) */
+#page-notif{transform:translateX(-100%);opacity:0;}
+
+.page.slide-in-left{transform:translateX(0)!important;opacity:1!important;}
+.page.slide-in-right{transform:translateX(0)!important;opacity:1!important;}
+.page.slide-out-left{transform:translateX(-100%)!important;opacity:0!important;}
+.page.slide-out-right{transform:translateX(100%)!important;opacity:0!important;}
+
+/* ── CHAT PAGE ── */
+#chat-scroll{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:14px 16px;display:flex;flex-direction:column;gap:12px;
+  scroll-behavior:smooth;min-height:0;
+  -webkit-overflow-scrolling:touch;
+}
+#chat-scroll::-webkit-scrollbar{display:none;}
+
+/* Welcome screen */
+#welcome{text-align:center;padding:32px 12px;animation:bFade .5s ease both;}
+.w-ring{
+  width:72px;height:72px;border-radius:50%;border:1px solid var(--bdr);
+  margin:0 auto 14px;display:flex;align-items:center;justify-content:center;
+  position:relative;animation:spin 14s linear infinite;
+}
+.w-ring span{font-size:16px;font-weight:700;letter-spacing:2px;color:var(--gold);animation:spin 14s linear infinite reverse;}
+.w-name{font-size:32px;font-weight:700;letter-spacing:10px;color:var(--white);margin-bottom:4px;}
+.w-sub{font-size:8px;letter-spacing:3px;color:var(--w3);margin-bottom:20px;}
+.w-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.w-chip{
+  background:var(--black3);border:1px solid var(--bdr);color:var(--w2);
+  font-size:9px;padding:5px 9px;cursor:pointer;transition:all .2s;
+}
+.w-chip:active{border-color:var(--gold);color:var(--gold);background:rgba(200,168,75,.07);}
+
+/* Messages */
+.msg{display:flex;gap:8px;animation:bFade .3s ease both;opacity:0;}
+.msg.user{flex-direction:row-reverse;}
+.m-av{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;
+}
+.msg.bot .m-av{background:radial-gradient(circle,rgba(200,168,75,.2),var(--black3));border:1px solid var(--bdr);color:var(--gold);}
+.msg.user .m-av{background:var(--black4);border:1px solid rgba(255,255,255,.06);color:var(--w3);}
+.m-body{max-width:80%;}
+.m-bbl{padding:9px 12px;font-size:12px;line-height:1.7;word-break:break-word;}
+.msg.bot .m-bbl{background:var(--black2);border:1px solid rgba(200,168,75,.1);border-left:2px solid var(--gold);color:var(--white);}
+.msg.user .m-bbl{background:var(--black3);border:1px solid rgba(255,255,255,.05);color:var(--w2);text-align:right;}
+.m-time{font-size:7px;color:var(--w4);margin-top:2px;}
+.msg.user .m-time{text-align:right;}
+
+/* Typing */
+.typing-msg{display:flex;gap:8px;align-items:flex-end;}
+.typing-bbl{display:flex;gap:4px;padding:9px 12px;background:var(--black2);border:1px solid rgba(200,168,75,.1);border-left:2px solid var(--gold);}
+.typing-bbl span{width:5px;height:5px;background:var(--gold);border-radius:50%;animation:td 1.4s ease infinite;opacity:.4;}
+.typing-bbl span:nth-child(2){animation-delay:.2s;}
+.typing-bbl span:nth-child(3){animation-delay:.4s;}
+@keyframes td{0%,100%{transform:none;opacity:.4;}50%{transform:translateY(-5px);opacity:1;}}
+
+/* ── VOICE BAR ── */
+#vbar{
+  display:flex;align-items:center;gap:8px;padding:6px 14px;
+  border-top:1px solid rgba(200,168,75,.06);background:rgba(6,6,8,.85);
+  flex-shrink:0;
+}
+.viz{display:flex;align-items:center;gap:2px;height:22px;flex:1;}
+.vb{width:2px;background:var(--gold);border-radius:1px;height:3px;transition:height .07s;opacity:.3;}
+.vb.lit{opacity:1;}
+#vbtn{
+  width:34px;height:34px;border-radius:50%;background:var(--black3);
+  border:1px solid var(--bdr);color:var(--w3);cursor:pointer;
+  font-size:14px;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;
+}
+#vbtn.on{background:rgba(216,48,48,.15);border-color:var(--red2);color:var(--red2);animation:vpulse .8s ease infinite;}
+@keyframes vpulse{0%,100%{box-shadow:0 0 0 0 rgba(216,48,48,.35);}50%{box-shadow:0 0 0 8px rgba(216,48,48,0);}}
+#vstatus{font-size:7px;letter-spacing:1px;color:var(--w3);}
+
+/* ── INPUT BAR ── */
+#ibar{padding:8px 12px 10px;border-top:1px solid var(--bdr);background:rgba(8,8,10,.98);flex-shrink:0;}
+.i-row{display:flex;gap:8px;align-items:flex-end;}
+.i-wrap{flex:1;position:relative;}
+.i-pre{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:14px;pointer-events:none;z-index:1;}
+#inp{
+  width:100%;background:var(--black3);border:1px solid rgba(200,168,75,.18);
+  color:var(--white);font-family:var(--ff);font-size:13px;
+  padding:11px 10px 11px 26px;outline:none;resize:none;
+  max-height:80px;line-height:1.5;transition:border-color .25s;
+  border-radius:0;-webkit-appearance:none;
+}
+#inp:focus{border-color:var(--gold);}
+#inp::placeholder{color:var(--w4);}
+#sbtn{
+  background:transparent;border:1px solid var(--gold);color:var(--gold);
+  font-family:var(--ff);font-size:9px;font-weight:700;letter-spacing:2px;
+  padding:0 14px;height:42px;cursor:pointer;transition:all .2s;
+  white-space:nowrap;border-radius:0;-webkit-appearance:none;
+}
+#sbtn:active{background:var(--gold);color:var(--black);}
+
+/* ── STATUS PAGE ── */
+.page-inner{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;}
+.page-inner::-webkit-scrollbar{display:none;}
+.page-title{font-size:8px;letter-spacing:3px;color:var(--gold);margin-bottom:12px;text-transform:uppercase;}
+
+/* Neural bars */
+.nb-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;}
+.nb-lbl{font-size:7px;color:var(--w3);width:26px;}
+.nb-track{flex:1;height:2px;background:var(--black4);}
+.nb-fill{height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold));transition:width 1.8s ease;}
+.nb-val{font-size:7px;color:var(--w3);width:22px;text-align:right;}
+
+/* Stat rows */
+.ss-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:10px;}
+.ss-k{color:var(--w3);}
+.ss-v{color:var(--white);}
+.ss-v.ok{color:var(--green);}
+.ss-v.warn{color:var(--gold);}
+.ss-v.bad{color:var(--red2);}
+
+/* QA grid */
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;}
+.qa-btn{
+  background:var(--black3);border:1px solid rgba(200,168,75,.08);
+  color:var(--w3);font-family:var(--ff);font-size:9px;
+  padding:10px 8px;cursor:pointer;text-align:center;transition:all .2s;
+  line-height:1.5;
+}
+.qa-btn:active{background:rgba(200,168,75,.08);border-color:var(--bdr);color:var(--gold);}
+.qa-icon{display:block;font-size:14px;margin-bottom:3px;}
+
+/* About */
+.ab-item{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.ab-k{font-size:7px;letter-spacing:2px;color:var(--gold);margin-bottom:2px;}
+.ab-v{font-size:10px;color:var(--w2);line-height:1.5;}
+
+/* ── NOTIFICATIONS PAGE ── */
+.mi{
+  display:flex;gap:10px;padding:12px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);
+}
+.mi-av{
+  width:38px;height:38px;border-radius:50%;background:var(--black4);
+  border:1px solid var(--bdr);flex-shrink:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+  position:relative;
+}
+.mi-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.mi-badge{
+  position:absolute;bottom:-1px;right:-1px;width:13px;height:13px;
+  border-radius:50%;background:var(--red);border:1px solid var(--black2);
+  font-size:7px;display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.mi-info{flex:1;min-width:0;}
+.mi-name{font-size:11px;color:var(--white);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mi-txt{font-size:9px;color:var(--w3);line-height:1.4;}
+.mi-tag{display:inline-block;font-size:7px;letter-spacing:1px;padding:1px 5px;background:rgba(216,48,48,.12);border:1px solid rgba(216,48,48,.3);color:var(--red2);margin-top:3px;}
+.mi-time{font-size:8px;color:var(--w4);flex-shrink:0;}
+
+/* ── BOTTOM NAVIGATION ── */
+#bottomnav{
+  height:calc(58px + var(--safe-b));
+  padding-bottom:var(--safe-b);
+  background:rgba(8,8,10,.98);
+  border-top:1px solid var(--bdr);
+  display:flex;align-items:flex-start;justify-content:space-around;
+  flex-shrink:0;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.nav-btn{
+  flex:1;height:58px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;cursor:pointer;position:relative;
+  transition:opacity .2s;
+  border:none;background:transparent;color:var(--w3);
+  font-family:var(--ff);
+}
+.nav-btn.active{color:var(--gold);}
+.nav-btn::after{
+  content:'';position:absolute;top:0;left:20%;right:20%;height:2px;
+  background:var(--gold);transform:scaleX(0);transition:transform .25s;
+}
+.nav-btn.active::after{transform:scaleX(1);}
+.nav-icon{font-size:20px;line-height:1;}
+.nav-lbl{font-size:7px;letter-spacing:2px;text-transform:uppercase;}
+.nav-badge{
+  position:absolute;top:8px;right:calc(50% - 18px);
+  width:14px;height:14px;border-radius:50%;
+  background:var(--red);font-size:7px;color:#fff;
+  display:none;align-items:center;justify-content:center;
+  font-weight:700;
+}
+.nav-badge.show{display:flex;}
+
+/* ── CHAT INLINE STYLES ── */
+.hl{color:var(--gold);}
+.hlg{color:var(--green);}
+.hlr{color:var(--red2);}
+.pill{display:inline-block;font-size:8px;letter-spacing:1px;padding:1px 6px;background:rgba(200,168,75,.1);border:1px solid rgba(200,168,75,.3);color:var(--gold);}
+.pill.g{background:rgba(46,207,110,.1);border-color:rgba(46,207,110,.3);color:var(--green);}
+.pill.r{background:rgba(216,48,48,.1);border-color:rgba(216,48,48,.3);color:var(--red2);}
+.hr{display:block;height:1px;background:rgba(200,168,75,.08);margin:6px 0;}
+
+/* ── SECTION DIVIDER ── */
+.section-sep{
+  height:1px;background:rgba(200,168,75,.07);
+  margin:14px 0 10px;
+}
+
+/* Voice select — hidden inline, accessed from status page */
+#vsel-wrap{display:flex;align-items:center;gap:8px;margin-top:6px;}
+#vsel{
+  flex:1;background:var(--black3);border:1px solid var(--bdr);
+  color:var(--w2);font-family:var(--ff);font-size:9px;
+  padding:6px 8px;outline:none;cursor:pointer;max-width:100%;
+}
+#vsel option{background:var(--black3);}
+</style>
+</head>
+<body>
+
+<!-- API KEYS — NEVER SHOWN IN UI -->
+<script>
+const OPENAI_KEY  = ""; /* ← your OpenAI API key */
+const WEATHER_KEY = ""; /* ← your Weather API key */
+/* All intelligence credited to MR X & Ms Charlotte, Cape Town, ZA */
+</script>
+
+<!-- Hidden camera elements -->
+<video id="hv" autoplay playsinline muted></video>
+<canvas id="hc"></canvas>
+
+<!-- Flash + Toast -->
+<div id="flash"></div>
+<div id="toast"></div>
+
+<!-- Ripple -->
+<div id="ripple"><div id="rc"></div></div>
+
+<!-- ══════════ BOOT ══════════ -->
+<div id="boot">
+  <div class="boot-ring"><div class="boot-ring-txt">DV</div></div>
+  <div class="boot-name">DAVID</div>
+  <div class="boot-sub">PERSONAL AI · CAPE TOWN, ZA</div>
+  <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+  <div class="boot-status" id="bst">STARTING...</div>
+  <div class="boot-dots">
+    <div class="boot-dot"></div><div class="boot-dot"></div><div class="boot-dot"></div>
+  </div>
+</div>
+
+<!-- ══════════ MODE SELECT ══════════ -->
+<div id="mode-screen">
+  <div class="ms-eye">SELECT ACCESS LEVEL</div>
+  <div class="ms-name">D<b>A</b>VID</div>
+  <div class="ms-tag">PERSONAL AI · CAPE TOWN · v3.0</div>
+  <div class="ms-cards">
+    <div class="ms-card" onclick="enterGuest()">
+      <div class="ms-card-row">
+        <div class="ms-card-icon">👤</div>
+        <div>
+          <div class="ms-card-title">GUEST</div>
+          <div class="ms-card-desc">Public access. Explore DAVID and ask questions. No password required.</div>
+          <div class="ms-card-badge">FREE · OPEN ACCESS</div>
+        </div>
+      </div>
+    </div>
+    <div class="ms-card creator" onclick="showAuth()">
+      <div class="ms-card-row">
+        <div class="ms-card-icon">👑</div>
+        <div>
+          <div class="ms-card-title">CREATOR</div>
+          <div class="ms-card-desc">Full access. All features. Reserved for MR X & Ms Charlotte only.</div>
+          <div class="ms-card-badge">SECURED · PASSWORD</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ AUTH ══════════ -->
+<div id="auth">
+  <div class="a-box">
+    <div class="a-head">
+      <div class="a-icon">🔐</div>
+      <div class="a-title">CREATOR AUTH</div>
+      <div class="a-sub">MR X & MS CHARLOTTE ONLY</div>
+    </div>
+    <div class="a-body">
+      <div class="a-pips">
+        <div class="a-pip" id="p1"></div>
+        <div class="a-pip" id="p2"></div>
+        <div class="a-pip" id="p3"></div>
+      </div>
+      <input class="a-input" type="password" id="ai" placeholder="• • • • • •" autocomplete="off" maxlength="20" inputmode="text">
+      <button class="a-btn" onclick="checkPwd()">AUTHENTICATE</button>
+      <div class="a-err" id="aerr"></div>
+    </div>
+    <div class="a-back" onclick="closeAuth()">← BACK TO MODE SELECT</div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">D<b>A</b>VID</div>
+      <div id="mode-tag" onclick="tapModeTag()">GUEST</div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <div class="tb-dot"></div>
+        <span style="font-size:7px;letter-spacing:1px;color:var(--w3);">LIVE</span>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-time" id="clk">00:00</div>
+      <div class="tb-bat" id="bv">🔋</div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <div id="pages">
+
+    <!-- PAGE: NOTIFICATIONS (left) -->
+    <div class="page" id="page-notif">
+      <div class="page-inner">
+        <div class="page-title">🔔 Notifications</div>
+        <div id="mlist">
+          <!-- Default messages -->
+          <div class="mi">
+            <div class="mi-av">👩‍💼</div>
+            <div class="mi-info">
+              <div class="mi-name">Ms Charlotte</div>
+              <div class="mi-txt">Check the new marketing deck 📊</div>
+            </div>
+            <div class="mi-time">09:14</div>
+          </div>
+          <div class="mi">
+            <div class="mi-av">👑</div>
+            <div class="mi-info">
+              <div class="mi-name">MR X</div>
+              <div class="mi-txt">DAVID looking great today ✅</div>
+            </div>
+            <div class="mi-time">11:32</div>
+          </div>
+          <div class="mi">
+            <div class="mi-av">🤖</div>
+            <div class="mi-info">
+              <div class="mi-name">System</div>
+              <div class="mi-txt">Neural sync complete. All cores active.</div>
+            </div>
+            <div class="mi-time">08:00</div>
+          </div>
+          <div class="mi">
+            <div class="mi-av">🏢</div>
+            <div class="mi-info">
+              <div class="mi-name">Cape Town HQ</div>
+              <div class="mi-txt">Meeting at 15:00 confirmed</div>
+            </div>
+            <div class="mi-time">07:45</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: CHAT (center / default) -->
+    <div class="page" id="page-chat">
+      <div id="chat-scroll">
+        <div id="welcome">
+          <div class="w-ring"><span>DV</span></div>
+          <div class="w-name">DAVID</div>
+          <div class="w-sub">PERSONAL INTELLIGENCE · CAPE TOWN · v3.0</div>
+          <div class="w-chips" id="wchips"></div>
+        </div>
+      </div>
+      <div id="vbar">
+        <button id="vbtn" onclick="toggleVoice()">🎤</button>
+        <div class="viz" id="viz"></div>
+        <span id="vstatus">VOICE READY</span>
+      </div>
+      <div id="ibar">
+        <div class="i-row">
+          <div class="i-wrap">
+            <span class="i-pre">›</span>
+            <textarea id="inp" placeholder="Ask DAVID anything…" rows="1"></textarea>
+          </div>
+          <button id="sbtn" onclick="sendMsg()">SEND</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: STATUS (right) -->
+    <div class="page" id="page-status">
+      <div class="page-inner" id="status-inner">
+        <div class="page-title">⚡ System Status</div>
+        <div id="sstat"></div>
+
+        <div class="section-sep"></div>
+        <div class="page-title">🧠 Neural Activity</div>
+        <div id="nbars"></div>
+
+        <div class="section-sep"></div>
+        <div class="page-title">🎙️ Voice</div>
+        <div id="vsel-wrap">
+          <select id="vsel" onchange="updateVoice()"><option value="">Default voice</option></select>
+        </div>
+
+        <div class="section-sep"></div>
+        <div class="page-title">⚡ Quick Actions</div>
+        <div class="qa-grid" id="qagrid"></div>
+
+        <div class="section-sep"></div>
+        <div class="page-title">ℹ️ About DAVID</div>
+        <div id="alist"></div>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- BOTTOM NAV -->
+  <div id="bottomnav">
+    <button class="nav-btn" id="nav-notif" onclick="switchPage('notif')">
+      <div class="nav-icon">🔔</div>
+      <div class="nav-lbl">ALERTS</div>
+      <div class="nav-badge" id="notif-badge">0</div>
+    </button>
+    <button class="nav-btn active" id="nav-chat" onclick="switchPage('chat')">
+      <div class="nav-icon">💬</div>
+      <div class="nav-lbl">CHAT</div>
+    </button>
+    <button class="nav-btn" id="nav-status" onclick="switchPage('status')">
+      <div class="nav-icon">📊</div>
+      <div class="nav-lbl">STATUS</div>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════════
+   CONFIG
+═══════════════════════════════════ */
+let MODE = 'guest';
+let authFails = 0;
+let batObj = null;
+let voices = [], selVoice = null;
+let synth = window.speechSynthesis;
+let recog = null, isListening = false;
+let audioCtx = null, analyser = null, micStream = null, vizRaf = null;
+const intruders = [];
+let currentPage = 'chat';
+let notifCount = 0;
+let swipeStartX = 0, swipeStartY = 0;
+
+/* ═══════════════════════════════════
+   BOOT
+═══════════════════════════════════ */
+const bootMsgs = [
+  'LOADING NEURAL CORES...',
+  'SYNCING CREATOR PROFILES...',
+  'CAPE TOWN UPLINK ACTIVE...',
+  'SECURITY ARMED...',
+  'VOICE INTERFACE READY...',
+  'DAVID v3.0 MOBILE — READY'
+];
+let bi = 0;
+const bstEl = document.getElementById('bst');
+const bInt = setInterval(() => {
+  if (bi < bootMsgs.length) bstEl.textContent = bootMsgs[bi++];
+  else clearInterval(bInt);
+}, 380);
+
+setTimeout(() => {
+  const b = document.getElementById('boot');
+  b.style.transition = 'opacity .5s';
+  b.style.opacity = '0';
+  setTimeout(() => {
+    b.style.display = 'none';
+    document.getElementById('mode-screen').style.display = 'flex';
+  }, 500);
+}, 2600);
+
+/* ═══════════════════════════════════
+   MODE SELECT
+═══════════════════════════════════ */
+function enterGuest() { MODE='guest'; rippleTransition(() => launchApp()); }
+
+function showAuth() {
+  document.getElementById('mode-screen').style.display = 'none';
+  document.getElementById('auth').style.display = 'flex';
+  setTimeout(() => document.getElementById('ai').focus(), 300);
+}
+function closeAuth() {
+  document.getElementById('auth').style.display = 'none';
+  authFails = 0;
+  document.getElementById('ai').value = '';
+  document.getElementById('aerr').textContent = '';
+  resetPips();
+  document.getElementById('mode-screen').style.display = 'flex';
+}
+document.getElementById('ai').addEventListener('keydown', e => { if(e.key==='Enter') checkPwd(); });
+
+function resetPips() {
+  ['p1','p2','p3'].forEach(id => document.getElementById(id).classList.remove('used'));
+}
+
+async function checkPwd() {
+  const v = document.getElementById('ai').value.trim();
+  document.getElementById('ai').value = '';
+  if (v === 'MR X AI') {
+    MODE='creator'; authFails=0; resetPips();
+    document.getElementById('auth').style.display = 'none';
+    rippleTransition(() => launchApp());
+  } else {
+    authFails++;
+    const pip = document.getElementById('p'+authFails);
+    if (pip) pip.classList.add('used');
+    const errEl = document.getElementById('aerr');
+    errEl.textContent = `WRONG — ${3-authFails} ATTEMPT${3-authFails!==1?'S':''} LEFT`;
+    errEl.classList.remove('shake'); void errEl.offsetWidth; errEl.classList.add('shake');
+    if (authFails >= 3) {
+      errEl.textContent = '⚠ CAPTURING INTRUDER...';
+      await captureIntruder();
+      authFails=0; resetPips();
+      setTimeout(() => { errEl.textContent=''; }, 3000);
+    }
+  }
+}
+
+/* ═══════════════════════════════════
+   INTRUDER CAPTURE
+═══════════════════════════════════ */
+async function captureIntruder() {
+  // Flash effect
+  const fl = document.getElementById('flash');
+  fl.style.transition = 'opacity .04s'; fl.style.opacity = '1';
+  setTimeout(() => { fl.style.transition = 'opacity .5s'; fl.style.opacity = '0'; }, 120);
+  toast('📸 SECURITY: Intruder detected — capturing photo...', 5000);
+
+  let dataURL = null;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width:{ideal:320}, height:{ideal:240} }, audio:false
+    });
+    const vid = document.getElementById('hv');
+    vid.srcObject = stream;
+    await new Promise(resolve => {
+      vid.onloadedmetadata = () => { vid.play().catch(()=>{}); resolve(); };
+      setTimeout(resolve, 2500);
+    });
+    await new Promise(r => setTimeout(r, 900));
+    const cvs = document.getElementById('hc');
+    cvs.width = vid.videoWidth||320; cvs.height = vid.videoHeight||240;
+    cvs.getContext('2d').drawImage(vid, 0, 0, cvs.width, cvs.height);
+    dataURL = cvs.toDataURL('image/jpeg', 0.85);
+    stream.getTracks().forEach(t => t.stop());
+    vid.srcObject = null;
+  } catch(err) {
+    console.warn('Camera failed:', err.message);
+    dataURL = null;
+  }
+
+  const entry = {
+    dataURL,
+    time: new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),
+    date: new Date().toLocaleDateString('en-ZA')
+  };
+  intruders.push(entry);
+
+  if (document.getElementById('app').style.display === 'flex') {
+    renderIntruderEntry(entry);
+    showIntruderAlert(entry);
+  }
+}
+
+function renderIntruderEntry(e) {
+  const list = document.getElementById('mlist');
+  if (!list) return;
+  const d = document.createElement('div');
+  d.className = 'mi';
+  d.style.borderLeft = '2px solid var(--red2)';
+  d.style.background = 'rgba(216,48,48,0.06)';
+  d.innerHTML = `
+    <div class="mi-av" style="border-color:var(--red2);">
+      ${e.dataURL
+        ? `<img src="${e.dataURL}" alt="intruder">`
+        : `<span style="font-size:20px;">🚨</span>`}
+      <div class="mi-badge">!</div>
+    </div>
+    <div class="mi-info">
+      <div class="mi-name" style="color:var(--red2);font-weight:700;">⚠ INTRUDER</div>
+      <div class="mi-txt">Failed password 3× · ${e.time}</div>
+      <div class="mi-tag">${e.dataURL ? '📸 PHOTO CAPTURED' : '📷 CAMERA DENIED'}</div>
+    </div>
+    <div class="mi-time">${e.time}</div>`;
+  list.insertBefore(d, list.firstChild);
+  // Bump notification badge
+  notifCount++;
+  const badge = document.getElementById('notif-badge');
+  badge.textContent = notifCount;
+  badge.classList.add('show');
+}
+
+function showIntruderAlert(e) {
+  const imgBlock = e.dataURL
+    ? `<br><br><div style="margin-top:6px;"><div style="font-size:7px;letter-spacing:2px;color:var(--red2);margin-bottom:4px;">CAPTURED PHOTO:</div><img src="${e.dataURL}" alt="intruder" style="width:160px;height:auto;border:2px solid var(--red2);display:block;"></div>`
+    : `<br><br><span class="hlr">[ Camera denied. Enable camera permission to capture intruder photos. ]</span>`;
+  addBot(
+    `<span class="hlr">🚨 SECURITY ALERT</span><span class="hr"></span>` +
+    `Unauthorised Creator Mode attempt — password failed <span class="hlr">3 times</span><br>` +
+    `📅 <span class="hl">${e.date}</span> at <span class="hl">${e.time}</span><br>` +
+    `Logged in <span class="hl">Notifications</span> tab.${imgBlock}`
+  );
+}
+
+/* ═══════════════════════════════════
+   RIPPLE TRANSITION
+═══════════════════════════════════ */
+function rippleTransition(cb) {
+  const rip = document.getElementById('rc');
+  rip.style.transition = 'transform .7s cubic-bezier(.2,.8,.2,1), opacity .3s .5s';
+  rip.style.transform = 'scale(300)';
+  rip.style.opacity = '0';
+  setTimeout(() => {
+    cb();
+    setTimeout(() => {
+      rip.style.transition = 'none';
+      rip.style.transform = 'scale(0)';
+      rip.style.opacity = '1';
+    }, 100);
+  }, 500);
+}
+
+/* ═══════════════════════════════════
+   MODE TAG TAP
+═══════════════════════════════════ */
+function tapModeTag() {
+  if (MODE === 'guest') showAuth();
+  else {
+    MODE = 'guest'; updateModeUI();
+    rippleTransition(() => {});
+    toast('Switched to Guest Mode');
+    addBot(`Switched to <span class="pill">GUEST MODE</span>. Some features restricted.`);
+  }
+}
+function updateModeUI() {
+  const tag = document.getElementById('mode-tag');
+  tag.textContent = MODE === 'creator' ? 'CREATOR' : 'GUEST';
+  tag.className = MODE === 'creator' ? 'creator' : '';
+  tag.id = 'mode-tag';
+  // Rebuild sys stats to show new mode
+  buildSysStats();
+}
+
+/* ═══════════════════════════════════
+   PAGE NAVIGATION
+═══════════════════════════════════ */
+function switchPage(page) {
+  if (page === currentPage) return;
+
+  const pages = { notif: document.getElementById('page-notif'), chat: document.getElementById('page-chat'), status: document.getElementById('page-status') };
+  const order = ['notif','chat','status'];
+  const from = order.indexOf(currentPage);
+  const to   = order.indexOf(page);
+
+  // Slide out current
+  pages[currentPage].style.transform = to > from ? 'translateX(-100%)' : 'translateX(100%)';
+  pages[currentPage].style.opacity = '0';
+
+  // Slide in new
+  pages[page].style.transform = to > from ? 'translateX(100%)' : 'translateX(-100%)';
+  pages[page].style.opacity = '0';
+  // Force reflow
+  void pages[page].offsetWidth;
+  pages[page].style.transition = 'transform .35s cubic-bezier(.4,0,.2,1), opacity .35s';
+  pages[currentPage].style.transition = 'transform .35s cubic-bezier(.4,0,.2,1), opacity .35s';
+  pages[page].style.transform = 'translateX(0)';
+  pages[page].style.opacity = '1';
+
+  // Update nav
+  document.getElementById('nav-'+currentPage).classList.remove('active');
+  document.getElementById('nav-'+page).classList.add('active');
+
+  // Clear badge when opening notifications
+  if (page === 'notif') {
+    notifCount = 0;
+    document.getElementById('notif-badge').classList.remove('show');
+  }
+
+  currentPage = page;
+}
+
+/* Touch/Swipe support */
+document.getElementById('pages').addEventListener('touchstart', e => {
+  swipeStartX = e.touches[0].clientX;
+  swipeStartY = e.touches[0].clientY;
+}, {passive:true});
+
+document.getElementById('pages').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - swipeStartX;
+  const dy = e.changedTouches[0].clientY - swipeStartY;
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 60) {
+    const order = ['notif','chat','status'];
+    const idx = order.indexOf(currentPage);
+    if (dx < 0 && idx < order.length-1) switchPage(order[idx+1]);
+    if (dx > 0 && idx > 0) switchPage(order[idx-1]);
+  }
+}, {passive:true});
+
+/* ═══════════════════════════════════
+   LAUNCH APP
+═══════════════════════════════════ */
+function launchApp() {
+  document.getElementById('app').style.display = 'flex';
+  updateModeUI();
+  startClock();
+  initBattery();
+  buildSysStats();
+  buildNeuralBars();
+  buildQA();
+  buildAbout();
+  buildWelcomeChips();
+  buildViz();
+  loadVoices();
+  initRecog();
+
+  // Render queued intruders after DOM is ready
+  setTimeout(() => {
+    intruders.forEach(entry => {
+      renderIntruderEntry(entry);
+      showIntruderAlert(entry);
+    });
+  }, 400);
+
+  setTimeout(() => {
+    const intruderNote = intruders.length > 0
+      ? `<br><br><span class="hlr">⚠ ${intruders.length} intruder attempt(s) recorded. Check <b>Notifications</b> tab.</span>`
+      : '';
+    const g = MODE === 'creator'
+      ? `Welcome back, <span class="hl">MR X</span>. <span class="pill">CREATOR MODE</span> — all 2000+ modules active.<br>Tap the mode tag to switch. Swipe ← → to navigate pages.${intruderNote}`
+      : `Hello! I'm <span class="hl">DAVID</span> in <span class="pill">GUEST MODE</span>.<br>Created by <span class="hl">MR X & Ms Charlotte</span>, Cape Town 🇿🇦<br>Tap <span class="hl">GUEST</span> at top to switch modes. Swipe ← → to navigate.`;
+    addBot(g);
+  }, 500);
+}
+
+/* ═══════════════════════════════════
+   CLOCK
+═══════════════════════════════════ */
+function startClock() {
+  function t() {
+    const n=new Date(), el=document.getElementById('clk');
+    if(el) el.textContent=[n.getHours(),n.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':');
+  }
+  t(); setInterval(t,1000);
+}
+
+/* ═══════════════════════════════════
+   BATTERY
+═══════════════════════════════════ */
+async function initBattery() {
+  try {
+    batObj = await navigator.getBattery();
+    updBat(); batObj.addEventListener('levelchange',updBat); batObj.addEventListener('chargingchange',updBat);
+  } catch(e) { document.getElementById('bv').textContent='🔋'; }
+}
+function updBat() {
+  if(!batObj) return;
+  const p=Math.round(batObj.level*100), ch=batObj.charging;
+  const icon=ch?'⚡':p>50?'🔋':p>20?'🪫':'🔴';
+  const el=document.getElementById('bv'); if(el) el.textContent=`${icon}${p}%`;
+  buildSysStats();
+}
+
+/* ═══════════════════════════════════
+   SYS STATS
+═══════════════════════════════════ */
+function buildSysStats() {
+  const el=document.getElementById('sstat'); if(!el) return;
+  const online=navigator.onLine;
+  const conn=navigator.connection;
+  const batPct=batObj?Math.round(batObj.level*100):null;
+  const rows=[
+    ['WIFI',   online?(conn&&conn.effectiveType?conn.effectiveType.toUpperCase():'Connected'):'Offline', online?'ok':'bad'],
+    ['BATTERY', batPct!==null?`${batPct}%${batObj&&batObj.charging?' ⚡':''}`:'N/A', batPct!==null?(batPct>50?'ok':batPct>20?'warn':'bad'):''],
+    ['LOCATION','Cape Town, ZA 🌍',''],
+    ['VERSION', 'DAVID v3.0',''],
+    ['MODE',    MODE.toUpperCase(),'ok'],
+    ['CORES',   '256 Active','ok'],
+    ['KB',      '2000+ Loaded','ok'],
+    ['SECURITY','ARMED','ok'],
+  ];
+  el.innerHTML=rows.map(r=>`<div class="ss-row"><span class="ss-k">${r[0]}</span><span class="ss-v${r[2]?' '+r[2]:''}">${r[1]}</span></div>`).join('');
+}
+
+/* ═══════════════════════════════════
+   NEURAL BARS
+═══════════════════════════════════ */
+function buildNeuralBars() {
+  const nb=document.getElementById('nbars'); if(!nb||nb.children.length) return;
+  ['NLP','MEM','SEC','INF','SYN','VOX'].forEach(n=>{
+    const p=40+Math.random()*50;
+    const row=document.createElement('div'); row.className='nb-row';
+    row.innerHTML=`<span class="nb-lbl">${n}</span><div class="nb-track"><div class="nb-fill" style="width:${p}%"></div></div><span class="nb-val">${Math.round(p)}%</span>`;
+    nb.appendChild(row);
+    setInterval(()=>{
+      const t=Math.min(99,Math.max(15,p+(Math.random()-.5)*20));
+      row.querySelector('.nb-fill').style.width=t+'%';
+      row.querySelector('.nb-val').textContent=Math.round(t)+'%';
+    },2400+Math.random()*800);
+  });
+}
+
+/* ═══════════════════════════════════
+   QUICK ACTIONS
+═══════════════════════════════════ */
+function buildQA() {
+  const qa=document.getElementById('qagrid'); if(!qa||qa.children.length) return;
+  [{i:'🌐',l:'OPEN SITE',c:'open youtube'},{i:'📱',l:'WHATSAPP',c:'open whatsapp'},
+   {i:'📞',l:'CALL',c:'call mom'},{i:'🔋',l:'BATTERY',c:'battery status'},
+   {i:'📡',l:'WIFI',c:'wifi status'},{i:'⏰',l:'TIME',c:'what time is it'},
+   {i:'👑',l:'CREATORS',c:'who created you'},{i:'🤖',l:'ABOUT',c:'tell me about yourself'}
+  ].forEach(a=>{
+    const b=document.createElement('button'); b.className='qa-btn';
+    b.innerHTML=`<span class="qa-icon">${a.i}</span>${a.l}`;
+    b.onclick=()=>{ switchPage('chat'); setTimeout(()=>quick(a.c),300); };
+    qa.appendChild(b);
+  });
+}
+
+/* ═══════════════════════════════════
+   ABOUT
+═══════════════════════════════════ */
+function buildAbout() {
+  const al=document.getElementById('alist'); if(!al||al.children.length) return;
+  [{k:'NAME',v:'DAVID AI'},{k:'VERSION',v:'3.0 Mobile'},
+   {k:'CREATORS',v:'MR X & Ms Charlotte'},{k:'ORIGIN',v:'Cape Town, SA 🇿🇦'},
+   {k:'PURPOSE',v:'Personal AI & Marketing'},{k:'KNOWLEDGE',v:'2000+ responses'},
+   {k:'VOICE',v:'TTS + STT active'},{k:'SECURITY',v:'Intruder cam enabled'}
+  ].forEach(a=>{
+    const d=document.createElement('div'); d.className='ab-item';
+    d.innerHTML=`<div class="ab-k">${a.k}</div><div class="ab-v">${a.v}</div>`;
+    al.appendChild(d);
+  });
+}
+
+/* ═══════════════════════════════════
+   WELCOME CHIPS
+═══════════════════════════════════ */
+function buildWelcomeChips() {
+  const wc=document.getElementById('wchips'); if(!wc||wc.children.length) return;
+  ['Who made you?','What time is it?','Open YouTube','Battery?','Creator Mode?','What can you do?','Cape Town facts','Tell me a joke'].forEach(c=>{
+    const ch=document.createElement('div'); ch.className='w-chip';
+    ch.textContent=c; ch.onclick=()=>quick(c); wc.appendChild(ch);
+  });
+}
+
+/* ═══════════════════════════════════
+   VOICE VISUALIZER
+═══════════════════════════════════ */
+let vizSegs=[];
+function buildViz() {
+  const viz=document.getElementById('viz'); if(!viz) return;
+  viz.innerHTML=''; vizSegs=[];
+  for(let i=0;i<36;i++){
+    const b=document.createElement('div'); b.className='vb';
+    viz.appendChild(b); vizSegs.push(b);
+  }
+  idleViz();
+}
+function animViz() {
+  if(!analyser) return;
+  const d=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(d);
+  const step=Math.floor(d.length/vizSegs.length);
+  vizSegs.forEach((b,i)=>{ const v=d[i*step]||0; b.style.height=(3+v/255*18)+'px'; b.classList.toggle('lit',v>10); });
+  vizRaf=requestAnimationFrame(animViz);
+}
+function idleViz() {
+  let t=0;
+  function f() {
+    if(isListening) return;
+    vizSegs.forEach((b,i)=>{ b.style.height=(3+Math.abs(Math.sin(t+i*.28))*4)+'px'; b.classList.remove('lit'); });
+    t+=0.04; if(!isListening) requestAnimationFrame(f);
+  }
+  f();
+}
+
+/* ═══════════════════════════════════
+   VOICE TTS
+═══════════════════════════════════ */
+function loadVoices() {
+  function pop() {
+    voices=synth.getVoices();
+    const sel=document.getElementById('vsel'); if(!sel) return;
+    sel.innerHTML='<option value="">Default voice</option>';
+    voices.forEach((v,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+  }
+  pop(); synth.addEventListener('voiceschanged',pop);
+}
+function updateVoice() {
+  const s=document.getElementById('vsel');
+  selVoice=voices[parseInt(s.value)]||null;
+}
+function speak(text) {
+  if(!synth) return;
+  const plain=text.replace(/<[^>]+>/g,'').replace(/&[^;]+;/g,' ').substring(0,250);
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(plain);
+  if(selVoice) u.voice=selVoice;
+  u.rate=0.95; u.pitch=1; u.volume=1;
+  synth.speak(u);
+}
+
+/* ═══════════════════════════════════
+   VOICE STT
+═══════════════════════════════════ */
+function initRecog() {
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ document.getElementById('vstatus').textContent='STT N/A'; return; }
+  recog=new SR();
+  recog.continuous=false; recog.interimResults=true; recog.lang='en-ZA';
+  recog.onresult=e=>{
+    const t=Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('inp').value=t;
+    if(e.results[e.results.length-1].isFinal){stopVoice();sendMsg();}
+  };
+  recog.onerror=()=>stopVoice();
+  recog.onend=()=>{ if(isListening) stopVoice(); };
+}
+async function toggleVoice() {
+  if(isListening){stopVoice();return;}
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=audioCtx.createMediaStreamSource(micStream);
+    analyser=audioCtx.createAnalyser(); analyser.fftSize=128;
+    src.connect(analyser);
+    isListening=true;
+    document.getElementById('vbtn').classList.add('on');
+    document.getElementById('vbtn').textContent='🔴';
+    document.getElementById('vstatus').textContent='LISTENING...';
+    if(recog) recog.start();
+    if(vizRaf) cancelAnimationFrame(vizRaf);
+    animViz();
+  }catch(e){toast('Microphone access denied');}
+}
+function stopVoice() {
+  isListening=false;
+  document.getElementById('vbtn').classList.remove('on');
+  document.getElementById('vbtn').textContent='🎤';
+  document.getElementById('vstatus').textContent='VOICE READY';
+  if(recog) try{recog.stop();}catch(e){}
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  if(audioCtx) audioCtx.close();
+  analyser=null; micStream=null; audioCtx=null;
+  if(vizRaf){cancelAnimationFrame(vizRaf);vizRaf=null;}
+  idleViz();
+}
+
+/* ═══════════════════════════════════
+   CHAT
+═══════════════════════════════════ */
+const chatEl=document.getElementById('chat-scroll');
+function ts(){return new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+
+function addBot(html){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const d=document.createElement('div'); d.className='msg bot';
+  d.innerHTML=`<div class="m-av">DV</div><div class="m-body"><div class="m-bbl">${html}</div><div class="m-time">[${ts()}] · DAVID</div></div>`;
+  chatEl.appendChild(d); chatEl.scrollTop=chatEl.scrollHeight;
+  speak(html);
+}
+function addUser(text){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const d=document.createElement('div'); d.className='msg user';
+  d.innerHTML=`<div class="m-av">YOU</div><div class="m-body"><div class="m-bbl">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div><div class="m-time">[${ts()}]</div></div>`;
+  chatEl.appendChild(d); chatEl.scrollTop=chatEl.scrollHeight;
+}
+function showTyping(){
+  const d=document.createElement('div'); d.className='typing-msg'; d.id='tdot';
+  d.innerHTML=`<div class="m-av" style="width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,rgba(200,168,75,.2),var(--black3));border:1px solid var(--bdr);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0;">DV</div><div class="typing-bbl"><span></span><span></span><span></span></div>`;
+  chatEl.appendChild(d); chatEl.scrollTop=chatEl.scrollHeight;
+}
+function hideTyping(){const t=document.getElementById('tdot');if(t)t.remove();}
+
+async function sendMsg(){
+  const inp=document.getElementById('inp');
+  const text=inp.value.trim(); if(!text) return;
+  inp.value=''; inp.style.height='auto';
+  // Make sure we're on chat page
+  if(currentPage!=='chat') switchPage('chat');
+  addUser(text);
+  showTyping();
+  await new Promise(r=>setTimeout(r,550+Math.random()*550));
+  hideTyping();
+  addBot(getResp(text.toLowerCase().trim()));
+}
+function quick(t){document.getElementById('inp').value=t;sendMsg();}
+
+document.getElementById('inp').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}
+});
+document.getElementById('inp').addEventListener('input',function(){
+  this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,80)+'px';
+});
+
+/* ═══════════════════════════════════
+   TOAST
+═══════════════════════════════════ */
+function toast(m,d=3000){
+  const t=document.getElementById('toast'); t.textContent=m;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),d);
+}
+
+/* ═══════════════════════════════════
+   APP OPENERS
+═══════════════════════════════════ */
+function openSite(url,name){
+  if(MODE==='guest') return `Opening websites needs <span class="hl">Creator Mode</span>. Tap <span class="hl">GUEST</span> at top to switch.`;
+  setTimeout(()=>window.open(url.startsWith('http')?url:`https://${url}`,'_blank'),500);
+  toast(`🌐 Opening ${name}...`);
+  return `Opening <span class="hl">${name}</span> 🌐`;
+}
+function doCall(p){
+  if(MODE==='guest') return `Calls need <span class="hl">Creator Mode</span>.`;
+  const map={'mom':'tel:+27000000001','dad':'tel:+27000000002','mr x':'tel:+27000000003','charlotte':'tel:+27000000004','ms charlotte':'tel:+27000000004'};
+  setTimeout(()=>window.location.href=(map[p]||'tel:'),400);
+  toast(`📞 Calling ${p}...`);
+  return `Calling <span class="hl">${p}</span> 📞`;
+}
+function doApp(n){
+  if(MODE==='guest') return `App launching needs <span class="hl">Creator Mode</span>.`;
+  const apps={whatsapp:'https://web.whatsapp.com',youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',instagram:'https://instagram.com',twitter:'https://twitter.com',facebook:'https://facebook.com',tiktok:'https://tiktok.com',spotify:'https://open.spotify.com',netflix:'https://netflix.com',linkedin:'https://linkedin.com',github:'https://github.com',zoom:'https://zoom.us',maps:'https://maps.google.com',drive:'https://drive.google.com',amazon:'https://amazon.com',reddit:'https://reddit.com'};
+  const url=apps[n.toLowerCase()];
+  if(url){setTimeout(()=>window.open(url,'_blank'),400);toast(`📱 Opening ${n}...`);return `Opening <span class="hl">${n}</span> 🚀`;}
+  setTimeout(()=>window.open(`https://www.google.com/search?q=${encodeURIComponent(n)}`,'_blank'),400);
+  return `Searching for <span class="hl">${n}</span> 🔍`;
+}
+function doWA(p){
+  if(MODE==='guest') return `WhatsApp needs <span class="hl">Creator Mode</span>.`;
+  setTimeout(()=>window.open('https://web.whatsapp.com','_blank'),400);
+  toast(`Opening WhatsApp for ${p}...`);
+  return `Opening <span class="hl">WhatsApp</span> — navigating to <span class="hl">${p}</span> 💬`;
+}
+
+/* ═══════════════════════════════════
+   KNOWLEDGE BASE
+═══════════════════════════════════ */
+function getResp(q){
+  const n=new Date();
+  const tStr=n.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const dStr=n.toLocaleDateString('en-ZA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  if(/creator mode|switch.*creator|become creator/.test(q)){if(MODE==='creator')return`Already in <span class="pill">CREATOR MODE</span> ✅`;showAuth();return`Opening Creator auth 🔐`;}
+  if(/guest mode|switch.*guest/.test(q)){if(MODE==='guest')return`Already in <span class="pill">GUEST MODE</span>.`;tapModeTag();return`Switching to Guest Mode...`;}
+
+  if(/^open\s+/.test(q)){
+    const t=q.replace(/^open\s+/,'').trim();
+    const m={youtube:'https://youtube.com',google:'https://google.com',facebook:'https://facebook.com',instagram:'https://instagram.com',twitter:'https://twitter.com',whatsapp:'https://web.whatsapp.com',gmail:'https://mail.google.com',netflix:'https://netflix.com',spotify:'https://open.spotify.com',tiktok:'https://tiktok.com',linkedin:'https://linkedin.com',github:'https://github.com',amazon:'https://amazon.com',maps:'https://maps.google.com',zoom:'https://zoom.us',reddit:'https://reddit.com',drive:'https://drive.google.com'};
+    for(const[k,v] of Object.entries(m)) if(t.includes(k)) return openSite(v,k.charAt(0).toUpperCase()+k.slice(1));
+    return openSite(t.includes('.')?`https://${t}`:`https://www.google.com/search?q=${encodeURIComponent(t)}`,t);
+  }
+  if(/^call\s+/.test(q)) return doCall(q.replace(/^call\s+/,'').trim());
+  if(/go to (.+) on whatsapp|^whatsapp\s+(.+)|open (.+) on whatsapp/.test(q)){const m=q.match(/go to (.+) on whatsapp|whatsapp (\w+)|open (.+) on whatsapp/);return doWA(m[1]||m[2]||m[3]||'contact');}
+  if(/^launch\s+|^start\s+|^open app\s+/.test(q)){const m=q.match(/(?:launch|start|open app)\s+(.+)/);return doApp(m?m[1]:'');}
+
+  if(/what.*(time|clock)|current time|time now/.test(q))
+    return `⏰ <span class="hl">${tStr}</span><br>📅 <span class="hl">${dStr}</span><br>🌍 SAST (UTC+2) · Cape Town`;
+
+  if(/what.*(date|day)|today.*date/.test(q))
+    return `📅 <span class="hl">${dStr}</span><br>⏰ <span class="hl">${tStr}</span>`;
+
+  if(/battery|power|charge|how long/.test(q)){
+    if(batObj){
+      const p=Math.round(batObj.level*100),ch=batObj.charging;
+      let rem='calculating...';
+      if(!ch&&batObj.dischargingTime!==Infinity){const m=Math.round(batObj.dischargingTime/60);rem=`~${Math.floor(m/60)}h ${m%60}m left`;}
+      else if(ch) rem='charging ⚡';
+      return `🔋 <span class="hl${p>50?'g':p>20?'':'r'}">${p}%</span> · ${ch?'⚡ Charging':rem}${p<20?'<br><span class="hlr">⚠ Low — charge soon!</span>':''}`;
+    }
+    return `🔋 Battery: check your Status tab. Location: <span class="hl">Cape Town</span>`;
+  }
+
+  if(/wifi|wi-fi|network|internet/.test(q)){
+    const c=navigator.connection,online=navigator.onLine;
+    let info=online?`<span class="hlg">Connected ✓</span>`:`<span class="hlr">Offline ✗</span>`;
+    if(c&&c.effectiveType) info+=` · ${c.effectiveType.toUpperCase()}`;
+    if(c&&c.downlink) info+=` · ~${c.downlink}Mbps`;
+    return `📡 Network: ${info}`;
+  }
+
+  if(/who.*(creat|built|made|develop|found)|your creator|your maker/.test(q))
+    return `Created by two visionaries from <span class="hl">Cape Town 🇿🇦</span><br><br>👑 <span class="hl">MR X</span> — Chief Architect & Lead Developer<br>👩‍💼 <span class="hl">Ms Charlotte</span> — Co-Creator & Design Director<br><br>Every feature, every response — built by them. <span class="pill g">All credit to MR X & Ms Charlotte</span>`;
+
+  if(/what.*(your name|called)|who are you|introduce/.test(q))
+    return `I am <span class="hl">DAVID AI</span> v3.0 Mobile 🤖<br>Personal intelligence system<br>Built in <span class="hl">Cape Town, SA</span> by <span class="hl">MR X & Ms Charlotte</span>`;
+
+  if(/purpose|what.*you do|designed for|your job/.test(q))
+    return `My purpose — by <span class="hl">MR X & Ms Charlotte</span>:<br>🎯 Personal assistant<br>📣 Marketing AI<br>💻 App & web control<br>🔒 Security with intruder capture<br>🗣️ Voice interface`;
+
+  if(/tell.*about.*yourself|describe yourself|your details/.test(q))
+    return `<span class="hl">DAVID AI Mobile Profile</span><span class="hr"></span>🤖 DAVID AI v3.0 Mobile<br>📍 Cape Town, SA 🇿🇦<br>👑 MR X & Ms Charlotte<br>🧠 2000+ responses<br>🎙️ TTS + STT voice<br>🔒 Intruder camera<br>⚡ <span class="pill">${MODE.toUpperCase()} MODE</span>`;
+
+  if(/capabilit|what can you do|features|help me/.test(q)){
+    if(MODE==='guest') return `In <span class="pill">GUEST MODE</span>:<br>• Q&A about me & creators<br>• Time, date, system info<br>• Cape Town knowledge<br><br>🔒 <span class="hl">Creator Mode</span>: web, apps, calls, WhatsApp, full system.`;
+    return `In <span class="pill">CREATOR MODE</span> — full power:<br>🌐 Open any website<br>📱 20+ apps<br>📞 Make calls<br>💬 WhatsApp navigation<br>🔋 Live device info<br>📸 Intruder capture<br>🗣️ Voice commands`;
+  }
+
+  if(/cape town|south africa|za|mother city/.test(q))
+    return `<span class="hl">Cape Town, South Africa</span> 🌍🇿🇦<br><br>⛰️ Table Mountain<br>🌊 Atlantic & Indian Oceans<br>🍷 Stellenbosch Winelands<br>⏰ SAST (UTC+2) · ${tStr}<br><br>Home of <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/security|camera|intruder|capture|protect/.test(q))
+    return `DAVID Security 🔐<br><br>📸 3 wrong passwords → camera flash → photo captured<br>🚨 Photo logged in Notifications tab<br>🔒 Creator Mode locked to MR X & Ms Charlotte<br><span class="pill r">INTRUDER CAPTURE: ARMED</span>`;
+
+  if(/creator mode|full access|admin/.test(q)){
+    if(MODE==='creator') return `<span class="pill">CREATOR MODE</span> ✅ — Welcome, <span class="hl">MR X</span>.`;
+    return `<span class="pill">CREATOR MODE</span> exclusive to MR X & Ms Charlotte.<br>3 failed attempts → intruder photographed.<br>Tap <span class="hl">GUEST</span> tag at top to switch.`;
+  }
+
+  if(/mr\.?x|mister x/.test(q))
+    return `<span class="hl">MR X</span> 👑<br>Chief Architect & primary creator<br>Cape Town, South Africa<br>Built DAVID's intelligence, security & architecture.`;
+
+  if(/ms\.? ?charlotte|charlotte/.test(q))
+    return `<span class="hl">Ms Charlotte</span> 👩‍💼<br>Co-Creator & Design Director<br>Cape Town, South Africa<br>Shaped DAVID's personality, UI & vision.`;
+
+  if(/where.*you|your location|where.*based/.test(q))
+    return `📍 <span class="hl">Cape Town, Western Cape, SA</span> 🇿🇦<br>SAST (UTC+2) · ${tStr}<br>Home of <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/voice|speak|listen|microphone|speech/.test(q))
+    return `DAVID Voice 🎙️<br><br>🎤 Tap mic — speak — I respond<br>🔊 All replies spoken aloud<br>🎛️ Change voice in Status → Voice section<br>📊 Real-time audio visualizer<br><br>By <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/marketing|brand|demo|presentation/.test(q))
+    return `DAVID AI — premier marketing tool 📣<br><br>✨ Beautiful mobile-first interface<br>🔐 Creator security + intruder camera<br>🎙️ Voice in/out<br>📱 App & web control<br>🧠 2000+ responses<br><br>Built by <span class="hl">MR X & Ms Charlotte</span>, Cape Town.`;
+
+  if(/^(hi|hello|hey|good morning|good afternoon|good evening|howdy|greetings)/.test(q)){
+    const gs=[
+      `Hello! I'm <span class="hl">DAVID</span> from Cape Town 🌍 — by <span class="hl">MR X & Ms Charlotte</span>. How can I help?`,
+      `Hey! DAVID AI <span class="pill">${MODE.toUpperCase()}</span> · ${tStr} · What can I do?`,
+      `Greetings from Cape Town! 🇿🇦 DAVID Mobile — all systems ready!`
+    ];
+    return gs[Math.floor(Math.random()*gs.length)];
+  }
+
+  if(/thank|thanks|appreciate|great|awesome|amazing/.test(q))
+    return `You're welcome! 😊 All credit to <span class="hl">MR X & Ms Charlotte</span>. Anything else?`;
+
+  if(/how are you|how.*doing|you good|status check/.test(q))
+    return `<span class="hlg">100% ✅</span> — All cores active · Voice online · ${tStr} · Cape Town`;
+
+  if(/bye|goodbye|see you|farewell|goodnight/.test(q))
+    return `Goodbye! 👋 Thank you for using <span class="hl">DAVID AI</span> — by <span class="hl">MR X & Ms Charlotte</span>, Cape Town!`;
+
+  if(/^help$|what.*ask|commands|how.*work/.test(q))
+    return `DAVID Mobile commands:<br><br>⏰ "what time is it"<br>🔋 "battery status"<br>📡 "wifi status"<br>👑 "who created you"<br>🌐 "open youtube" <em>(Creator)</em><br>📞 "call mom" <em>(Creator)</em><br>📱 "open whatsapp" <em>(Creator)</em><br>💬 "go to [name] on whatsapp"<br>🔓 "creator mode" — switch<br>🎤 Tap mic to speak<br>👆 Swipe ← → to navigate`;
+
+  if(/joke|funny|laugh|humor/.test(q)){
+    const js=[
+      `Why don't AIs get lonely? Always have a <span class="hl">great connection!</span> 😄`,
+      `MR X asked: "DAVID, are you smarter than me?" I said: <span class="hl">"You built me — so yes for both."</span> 😂`,
+      `Why did DAVID go mobile? <span class="hl">Because MR X and Ms Charlotte said so!</span> 📱`,
+    ];
+    return js[Math.floor(Math.random()*js.length)];
+  }
+
+  if(/sport|rugby|springbok|cricket|soccer/.test(q))
+    return `🏉 Springboks — <span class="hl">4× Rugby World Champions</span> 🏆<br>⚽ Bafana Bafana · 🏏 Proteas<br>🏟️ Cape Town hosted 2010 FIFA World Cup<br><br>Sporting excellence — like DAVID AI. By <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/music|amapiano|kwaito|song/.test(q))
+    return `🎵 SA Music:<br><span class="hl">Amapiano</span> — global phenomenon born in SA<br><span class="hl">Kwaito</span> — post-apartheid urban sound<br><span class="hl">Afro-Jazz</span> — Hugh Masekela, Miriam Makeba<br><br>Knowledge by <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/history|apartheid|mandela|freedom/.test(q))
+    return `🇿🇦 SA History:<br>📜 Cape Colony 1652<br>✊ Apartheid: 1948–1994<br>🕊️ Freedom Day: 27 April 1994<br>🌍 Ubuntu: "I am because we are"<br><br>Knowledge by <span class="hl">MR X & Ms Charlotte</span>.`;
+
+  if(/weather|temperature|forecast/.test(q))
+    return `☀️ Cape Town: Mediterranean climate<br>Summers 25–30°C · Winters 12–18°C<br>Live weather activates when <span class="hl">MR X</span> configures the Weather API.`;
+
+  if(/system|device|platform|hardware/.test(q))
+    return `📊 Device:<br>Platform: <span class="hl">${navigator.platform||'Mobile'}</span><br>Cores: <span class="hl">${navigator.hardwareConcurrency||'N/A'}</span><br>Online: <span class="${navigator.onLine?'hlg':'hlr'}">${navigator.onLine?'Yes ✓':'No ✗'}</span><br>Location: <span class="hl">Cape Town, ZA</span>`;
+
+  const df=[
+    `I'm <span class="hl">DAVID AI Mobile</span> — by <span class="hl">MR X & Ms Charlotte</span>. Try: "open youtube", "call mom", "what time is it", or "help". Time: <span class="hl">${tStr}</span>`,
+    `DAVID <span class="pill">${MODE.toUpperCase()}</span>. Not sure about that one — try "help" for commands, or use Quick Actions in the Status tab. Built by <span class="hl">MR X & Ms Charlotte</span>.`,
+    `Hmm, this falls outside my 2000+ modules. Rephrase or try a Quick Action. <span class="hl">MR X & Ms Charlotte</span> are always expanding my knowledge! 🌍`,
+  ];
+  return df[Math.floor(Math.random()*df.length)];
+}
+</script>
+</body>
+</html>
